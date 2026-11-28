@@ -277,6 +277,15 @@ share the runtime state under the reserved hidden symbol `__sv0cov_rt_state`.
 Without either macro the file is the whole runtime, as other tools build it.
 The program C itself stays `-std=gnu99`.
 
+The two objects are cached (CV-428, DEC-095): an object is reused from
+`build/sv0cov-rt-cache/` in the toolchain checkout when the resolved C
+compiler (path, size, mtime), its sanitized environment except `TMPDIR`,
+the flags (tier defines included) and the bytes of `sv0cov_rt.c` and
+`sv0cov_rt.h` all match. A miss compiles into the cache and publishes the
+entry with an atomic rename; when the cache cannot be used, the object is
+compiled in the build's scratch directory as before. Deleting the
+directory is always safe.
+
 Two builds exist:
 
 - **Production:** C11, no test hooks.
