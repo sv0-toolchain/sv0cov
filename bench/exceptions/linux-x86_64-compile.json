@@ -1,0 +1,55 @@
+{
+  "bundles": [
+    "22bf6b661e6f283c705dd817d53967581aeb69f9f713b8aa052a35839e3ea45a",
+    "26410bda8bd2bbd14dd7030fd997a31aa34ef55426febbd9e4f92e3198de43ed",
+    "3d0f0a00a86f9583d75a9e9f31d72912042409a7b3dd33829b8752a02dadf059",
+    "4ef1db230e725f6a6744e8c7350072856edf6a83fe68bb4110a7aa195db77e50",
+    "52d378bb18d526e4f006082ec2347466726768336c268b8724d0a5cfb81cd810",
+    "61d2008e01e49b68fc12965d193171d9f6321caa5ab3fb7fc7be94d3fe8b8ae5",
+    "654d963dceaae12aa14d7788c8389b6356cd25ae9120a939bd97e22c320a1060",
+    "7567f320e6bdf510ae2c30190e77d4f8fb93f051bafb591df9812d2121336bc9",
+    "79c596601241d90639ced6a81a531c085ddaec26d675f91c4e4fcb2597d2b4cd",
+    "85bec31d73d599a1cf9219a032d76ad97b0e5fbce98ecf1c1748a5789a8834c3",
+    "90f1e091b74d4315de21fb9ad7091f7996f4de687e8cdf3b379a1cbc8ab9d8a7",
+    "9d1dd2943c08e1e7a49debda8fffeaa25ac07335754f3bf356fa268c1c865649",
+    "c1fa158b6c11e07deb64c89dd4ca3e4e9f094cdb6e1b284c1699254bc55bb816",
+    "c555c1213ee9de6bb76315c325886dd7e5c87a28239c2ba7c3dc7bfd93e2a87f",
+    "d8a4bf4f6ef62d5e6834cbb2e299862934033895f77bd1e15479ca66ef359a5f"
+  ],
+  "gates": [
+    "instrumented-compile-wall-time"
+  ],
+  "host_class": "linux-x86_64",
+  "measured_variance": {
+    "instrumented-compile-wall-time": {
+      "campaign_values_ppm": [
+        1129629,
+        1124480,
+        1127806
+      ],
+      "spread_ppm": 5149
+    }
+  },
+  "missing_descriptor_fields": [
+    "physical_cpus",
+    "power_mode",
+    "storage_class",
+    "throttling_check"
+  ],
+  "observed_hardware": {
+    "architecture": "x86_64",
+    "cpu_model": "Intel(R) Xeon(R) 6975P-C",
+    "installed_memory_bytes": 16464273408,
+    "logical_cpus": 4,
+    "virtualization": "virtual machine"
+  },
+  "owner": "Sasank \"squatch$\" Vishnubhatla",
+  "provider": "github-actions",
+  "recorded_on": "2026-12-01",
+  "risk_accepted": "No dedicated linux-x86_64 reference host exists, so the compile-overhead gate (SPEC 24, budget 1.20x) is evidenced by three managed-ci-recorded campaigns (runs 46215482271, 46231166289, 46455405015; toolchain 5cb5872) on github-actions 'ubuntu-24.04' runners: Intel(R) Xeon(R) 6975P-C, 4 logical CPUs, virtual machine. Measured ratios 1.130x / 1.124x / 1.128x (spread 5149 ppm), at least 0.070 under budget in every campaign. Accepted risk: shared virtual runners may carry noisy-neighbour load, and physical_cpus, power_mode, storage_class, throttling_check are not observable, so the measured margin may not hold on a dedicated host or another runner series. The budget, ceilings and no-pooling rules are unchanged; this record covers only these bundles and is replaced through the overlap procedure when a dedicated host for linux-x86_64 is available.",
+  "runner_image": "ubuntu24 20261122.23.1",
+  "runner_label": "ubuntu-24.04",
+  "schema": "sv0cov.perf-exception",
+  "series": "github-actions|ubuntu-24.04|linux|x86_64|Intel(R) Xeon(R) 6975P-C",
+  "version": "1.0"
+}

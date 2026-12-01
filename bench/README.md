@@ -65,6 +65,15 @@
   filled in, and a person adds the accepted risk, the owner and the date.
   A record that disagrees with the campaigns, or is not accepted by a
   person, covers nothing.
+- Records live in `exceptions/<host-class>-<gate>.json`, and the bundles
+  each one binds live beside them in
+  `exceptions/bundles/<host-class>/campaign-<n>-run-<id>/`, because the
+  workflow's artifacts expire after 90 days. A record with an empty
+  `owner` or `recorded_on` is a draft and covers nothing. To check one:
+
+      python3 bench/evaluate.py \
+        --campaign "$(ls bench/exceptions/bundles/H/campaign-A/*.json | paste -sd, -)" \
+        --campaign ... --campaign ... --exception bench/exceptions/H-compile.json
 - The root workflow `.github/workflows/perf-recorded.yml` runs one campaign
   per dispatch. Only Linux x86-64 can build the toolchain in CI today; the
   other classes wait for CV-409.

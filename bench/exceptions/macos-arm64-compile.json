@@ -1,0 +1,54 @@
+{
+  "bundles": [
+    "3e85c706aa8e46fd1152e6cd9c25719bf6c95349e3d24bab202e8b77d06f0b22",
+    "4cce3aad829ab4171103194b61cc804d825a76ddb5eb57690c51ee3915804cd4",
+    "59a2ce9afcaec9aebda27a4f5753644b4c1621d44372d6f48877fcceec30a1a7",
+    "7b8233aeea590fdb3e10ffe7ebc595863f2ba0b02416c2d00711dfbbd273ec38",
+    "80c275651866c7f514fbf8a6fdc346323a87bb2c5d269de7ba8c57eb2b690da6",
+    "959e34e8015db98b57c2231e2239d1768dd2e509a2663fca424f490ecc37805a",
+    "9996946cdd4ab6a204b5b61be0839c09d937e42fe883f6534637a233632cbaba",
+    "abe5e2df085b0ed9b02fed165fb75997fa3a6a5fcd67b5be96e816c767498146",
+    "b5deb79b491b21cacb7163c0899b40be6ef54277a6e81babb0e842dfddc8c330",
+    "c0da228bd0ac74b51a24493fc9a3b0a9662f909fba27963566471bf9340f0c4b",
+    "c3cf439211e65a9c50ed77c0bfbe2ca0d9bebfc470fb3fdcb4676b1c3c4d402f",
+    "dd074a62ecc60da6bfd90e6e4153ed8bd0455e9750ff6a75d948a26243de86c4",
+    "ecc501cdb975a33c77283c5c63344d5a813d601a5211a8c7be63626bf0e725ee",
+    "f08487679976485db5cff346c62c96e64d979dd8aa7fab7934c88c03d17ff8b1",
+    "facbd265ebf0325c20c32d6f4dfb41ec203c523be6f753e5e3b6b708b5540f53"
+  ],
+  "gates": [
+    "instrumented-compile-wall-time"
+  ],
+  "host_class": "macos-arm64",
+  "measured_variance": {
+    "instrumented-compile-wall-time": {
+      "campaign_values_ppm": [
+        1081097,
+        1090241,
+        1073914
+      ],
+      "spread_ppm": 16327
+    }
+  },
+  "missing_descriptor_fields": [
+    "power_mode",
+    "storage_class",
+    "throttling_check"
+  ],
+  "observed_hardware": {
+    "architecture": "arm64",
+    "cpu_model": "Apple M1 (Virtual)",
+    "installed_memory_bytes": 7516192768,
+    "logical_cpus": 3,
+    "virtualization": "virtual machine"
+  },
+  "owner": "Sasank \"squatch$\" Vishnubhatla",
+  "provider": "github-actions",
+  "recorded_on": "2026-12-01",
+  "risk_accepted": "No dedicated macos-arm64 reference host exists, so the compile-overhead gate (SPEC 24, budget 1.20x) is evidenced by three managed-ci-recorded campaigns (runs 46215482271, 46223756818, 46231166289; toolchain 5cb5872) on github-actions 'macos-15' runners: Apple M1 (Virtual), 3 logical CPUs, virtual machine. Measured ratios 1.081x / 1.090x / 1.074x (spread 16327 ppm), at least 0.110 under budget in every campaign. Accepted risk: shared virtual runners may carry noisy-neighbour load, and power_mode, storage_class, throttling_check are not observable, so the measured margin may not hold on a dedicated host or another runner series. The budget, ceilings and no-pooling rules are unchanged; this record covers only these bundles and is replaced through the overlap procedure when a dedicated host for macos-arm64 is available.",
+  "runner_image": "macos15 20261123.0558.1",
+  "runner_label": "macos-15",
+  "schema": "sv0cov.perf-exception",
+  "series": "github-actions|macos-15|macos|arm64|Apple M1 (Virtual)",
+  "version": "1.0"
+}

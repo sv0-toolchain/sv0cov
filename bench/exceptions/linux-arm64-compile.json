@@ -1,0 +1,55 @@
+{
+  "bundles": [
+    "020ea138af689c038c9b5d86d401505e44eb13b15594f4087acdbe792330f054",
+    "095c0f160700333a2830dab1c6105bafa5268ca86a7e955b662c2d06bd5848f9",
+    "098cb48f1dc8cfe289028ec3329be92f02a36a8c950b0a08a092e0e1e54a26b4",
+    "0a346c229f47640c0e3b11d33faba452a25c43ae0560565dbdc5b6bf96ce5113",
+    "10a30273170ec0ee031fcea772520d7ee5747c490034e029538a6081d023ea19",
+    "3a37a9da225e500523f74cfbf147874204fe0eaaae3d28894c6309bc49766b31",
+    "3eb0523b22600c5fd723032e58ebb6098423da7cc2caf6831cda034cd66acc8d",
+    "465290f1b4f9ad9a9230c92d9beeadae54918aebc73feaf85e1f92adc1408055",
+    "4fdcd188ffd8dfe284143608400b80dbfb63214053e5eb52d5eaef190b6f639e",
+    "6622c37c4644d6f1df1cc38ffb4b11fd7f4f17b645cea23c3d8eca1e3d79511b",
+    "9209845e76732fd425bb33dca656993df9a52c0e856a4b78d35f23d87c16e46d",
+    "9cd7e965998e2a8693bdf10ca273d3612e80ba4ed227cb8b55ba453801e7b629",
+    "a3e6d998da98acd5e7730a454fe078d656d76a4d754a5b4e51fa2415ff6826ba",
+    "c85613ede715349710b633a3911f4c48b70801dd97fbf7be9e7677280a10b7f0",
+    "dc737bac42e09e887211a375897f0d546108f5c1a50a90a3d32ade8da68439c2"
+  ],
+  "gates": [
+    "instrumented-compile-wall-time"
+  ],
+  "host_class": "linux-arm64",
+  "measured_variance": {
+    "instrumented-compile-wall-time": {
+      "campaign_values_ppm": [
+        1156628,
+        1157657,
+        1149771
+      ],
+      "spread_ppm": 7886
+    }
+  },
+  "missing_descriptor_fields": [
+    "physical_cpus",
+    "power_mode",
+    "storage_class",
+    "throttling_check"
+  ],
+  "observed_hardware": {
+    "architecture": "aarch64",
+    "cpu_model": "Arm Neoverse-N2",
+    "installed_memory_bytes": 16715898880,
+    "logical_cpus": 4,
+    "virtualization": "virtual machine"
+  },
+  "owner": "Sasank \"squatch$\" Vishnubhatla",
+  "provider": "github-actions",
+  "recorded_on": "2026-12-01",
+  "risk_accepted": "No dedicated linux-arm64 reference host exists, so the compile-overhead gate (SPEC 24, budget 1.20x) is evidenced by three managed-ci-recorded campaigns (runs 46215482271, 46223756818, 46231166289; toolchain 5cb5872) on github-actions 'ubuntu-24.04-arm' runners: Arm Neoverse-N2, 4 logical CPUs, virtual machine. Measured ratios 1.157x / 1.158x / 1.150x (spread 7886 ppm), at least 0.042 under budget in every campaign. Accepted risk: shared virtual runners may carry noisy-neighbour load, and physical_cpus, power_mode, storage_class, throttling_check are not observable, so the measured margin may not hold on a dedicated host or another runner series. The budget, ceilings and no-pooling rules are unchanged; this record covers only these bundles and is replaced through the overlap procedure when a dedicated host for linux-arm64 is available.",
+  "runner_image": "ubuntu24-arm64 20261122.193.1",
+  "runner_label": "ubuntu-24.04-arm",
+  "schema": "sv0cov.perf-exception",
+  "series": "github-actions|ubuntu-24.04-arm|linux|aarch64|Arm Neoverse-N2",
+  "version": "1.0"
+}
