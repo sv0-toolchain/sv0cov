@@ -34,7 +34,7 @@ reliability closure. The slice-by-slice status is in the checklist
 named below. Nothing is released.
 
 The governing contract is the sv0cov specification
-(`project-specs/sv0cov/SPEC.md`, version `0.1.75-draft`). Planning and the
+(`project-specs/sv0cov/SPEC.md`, version `0.1.78-draft`). Planning and the
 slice backlog live in the `sv0-toolchain` meta-repository:
 `task/sv0cov-coverage.Rmd` (hub) and `task/sv0cov-checklist.Rmd` (`CV-###`
 slices).

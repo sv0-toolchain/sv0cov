@@ -17,6 +17,10 @@ of ``bench/budgets.json`` is evaluated in every campaign:
 - **memory**: per fixture, ``p95 RSS(on) - p95 RSS(off)`` at most 16 bytes
   per planned point plus the fixed allowance;
 - **absolute** (merge, reports): the fixture's p95 wall time and RSS;
+- **contention** (DEC-096): the native-contention category's fixtures,
+  which ``execution-wall-time`` lists under ``excluded_categories``; every
+  variant's ``p95(on) / p95(off)`` is reported and there is no ceiling, so
+  the gate passes once every variant is present and valid;
 - **determinism**: not a timing; it needs its own evidence and is
   ``no-evidence`` here.
 
@@ -26,7 +30,7 @@ observed hardware. Every fixture, category and campaign result stays in the
 evaluation (COV-PERF-009). A gate is ``incomplete`` when an applicable
 runnable fixture of the frozen corpus is missing or invalid, and when a
 pending fixture applies to it (the corpus is not complete yet). For the
-timing (overhead) gates a native-contention fixture is invalid on a host
+timing (overhead and contention) gates a native-contention fixture is invalid on a host
 with fewer than eight logical CPUs, or an unknown count (SPEC 24.3): its
 four- and eight-thread runs would time oversubscription, not contention;
 ``invalid_reasons`` says so. Its memory result still counts.
@@ -120,11 +124,18 @@ def _fixtures(campaign: list[dict]) -> dict[str, dict]:
     return out
 
 
-def _applicable(manifest: dict, gate: str) -> tuple[list[str], list[str]]:
-    """(runnable fixture ids, pending fixture ids) the gate applies to."""
+def _applicable(manifest: dict, gate: dict) -> tuple[list[str], list[str]]:
+    """(runnable fixture ids, pending fixture ids) the gate applies to. A ``contention`` gate
+    takes its category's fixtures; any other gate takes the fixtures naming it, less its
+    ``excluded_categories`` (DEC-096)."""
     runnable, pending = [], []
+    excluded = set(gate.get("excluded_categories", ()))
     for f in manifest["fixtures"]:
-        if gate in f["applicable_budgets"]:
+        if gate["kind"] == "contention":
+            applies = f["category"] == gate["category"]
+        else:
+            applies = gate["id"] in f["applicable_budgets"] and f["category"] not in excluded
+        if applies:
             (runnable if f["status"] == "runnable-baseline" else pending).append(f["id"])
     return runnable, pending
 
@@ -133,13 +144,13 @@ def evaluate_campaign(gate: dict, campaign: list[dict], manifest: dict) -> dict:
     """One gate in one campaign: its value, per category and per fixture."""
     found = _fixtures(campaign)
     category_of = {f["id"]: f["category"] for f in manifest["fixtures"]}
-    runnable, pending = _applicable(manifest, gate["id"])
+    runnable, pending = _applicable(manifest, gate)
     kind = gate["kind"]
     if kind == "determinism":
         return {"result": "no-evidence", "reason": "determinism is evidenced by repeated-execution byte comparisons, not timings"}
     dim = {"size": "execute"}.get(kind, gate.get("dimension"))
     cpus = campaign[0]["host"]["logical_cpus"]
-    few_cpus = kind == "overhead" and (not isinstance(cpus, int) or cpus < CONTENTION_MIN_LOGICAL_CPUS)
+    few_cpus = kind in ("overhead", "contention") and (not isinstance(cpus, int) or cpus < CONTENTION_MIN_LOGICAL_CPUS)
     fixtures, missing, invalid, reasons = {}, [], [], {}
     for fid in runnable:
         r = found.get(f"{fid}/{dim}")
@@ -148,7 +159,7 @@ def evaluate_campaign(gate: dict, campaign: list[dict], manifest: dict) -> dict:
         elif few_cpus and category_of[fid] == "native-contention":
             invalid.append(fid)
             reasons[fid] = f"native-contention needs at least {CONTENTION_MIN_LOGICAL_CPUS} logical CPUs, the host has {cpus} (SPEC 24.3)"
-        elif not r["valid"] or (kind in ("overhead", "size", "memory") and r["arms"] != ["off", "on"]):
+        elif not r["valid"] or (kind in ("overhead", "contention", "size", "memory") and r["arms"] != ["off", "on"]):
             invalid.append(fid)
         else:
             fixtures[fid] = r
@@ -159,6 +170,10 @@ def evaluate_campaign(gate: dict, campaign: list[dict], manifest: dict) -> dict:
         if values:
             out["value_ppm"], out["categories"] = _equal_weight(values, category_of)
             ok = out["value_ppm"] <= gate["max_ppm"]
+    elif kind == "contention":  # DEC-096: every variant reported, no ratio ceiling
+        values = {fid: r["overhead_p95_ratio_ppm"] for fid, r in fixtures.items()}
+        out["fixtures"] = {fid: {"ppm": v} for fid, v in values.items()}
+        ok = True
     elif kind == "size":
         values = {fid: r["facts"]["artifact_bytes"]["on"] * PPM // r["facts"]["artifact_bytes"]["off"] for fid, r in fixtures.items()}
         over = sorted(fid for fid, v in values.items() if v > gate["max_fixture_ppm"])

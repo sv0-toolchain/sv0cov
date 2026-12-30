@@ -217,8 +217,9 @@ class GateTest(unittest.TestCase):
         self.assertEqual((g["result"], g["campaigns"][0]["pending"]), ("incomplete", ["b1"]))
 
     def test_contention_needs_eight_logical_cpus(self) -> None:
-        """SPEC 24.3: on fewer than eight logical CPUs (or an unknown count) a native-contention
-        fixture is invalid for the timing gates, with its reason; other fixtures, and its memory result, still count."""
+        """SPEC 24.3 and DEC-096: on fewer than eight logical CPUs (or an unknown count) the
+        native-contention gate is incomplete, with its reason; execution-wall-time never counts the
+        category, so it passes on any host; the memory result still counts."""
         man = manifest()
         man["fixtures"][3]["category"] = "native-contention"  # b1
         env = Env(man)
@@ -227,27 +228,50 @@ class GateTest(unittest.TestCase):
             host = {**H.host_descriptor("managed-ci-recorded", "a" * 40), "logical_cpus": cpus}
             c = [env.bundle([result(f, dim) for f in FIXTURES], host=host) for dim in ("compile", "execute")]
             with self.subTest(cpus=cpus):
-                g = gate(env.run([c]), "execution-wall-time")["campaigns"][0]
+                ev = env.run([c])
+                ex = gate(ev, "execution-wall-time")["campaigns"][0]
+                self.assertEqual((ex["result"], sorted(ex["fixtures"]), ex["invalid"]), ("pass", ["a1", "a2", "a3"], []))
+                g = gate(ev, "native-contention")["campaigns"][0]
                 self.assertEqual(g["result"], want)
                 if want == "incomplete":
                     self.assertEqual(g["invalid"], ["b1"])
                     self.assertIn("at least 8 logical CPUs", g["invalid_reasons"]["b1"])
-                    self.assertEqual(sorted(g["fixtures"]), ["a1", "a2", "a3"])
-                    mem = gate(env.run([c]), "runtime-counter-memory")["campaigns"][0]
+                    mem = gate(ev, "runtime-counter-memory")["campaigns"][0]
                     self.assertEqual((mem["result"], mem["invalid"]), ("pass", []))
                 else:
-                    self.assertEqual((g["invalid"], g["invalid_reasons"]), ([], {}))
+                    self.assertEqual((g["invalid"], g["invalid_reasons"], sorted(g["fixtures"])), ([], {}, ["b1"]))
+
+    def test_contention_reports_every_variant_without_a_ceiling(self) -> None:
+        """DEC-096: a contention variant at 50x neither fails its gate nor moves execution-wall-time;
+        an invalid variant still blocks the contention gate."""
+        man = manifest()
+        man["fixtures"][3]["category"] = "native-contention"  # b1
+        env = Env(man)
+        self.addCleanup(env.td.cleanup)
+        host = {**H.host_descriptor("managed-ci-recorded", "a" * 40), "logical_cpus": 8}
+        slow = [env.bundle([result(f, "compile") for f in FIXTURES], host=host),
+                env.bundle([result(f, "execute", ratio=50_000_000 if f == "b1" else 1_100_000) for f in FIXTURES], host=host)]
+        ev = env.run([slow])
+        g = gate(ev, "native-contention")
+        self.assertEqual((g["result"], g["campaigns"][0]["fixtures"]["b1"]["ppm"]), ("pass", 50_000_000))
+        self.assertEqual(gate(ev, "execution-wall-time")["campaigns"][0]["value_ppm"], 1_100_000)
+        bad = [env.bundle([result(f, "compile") for f in FIXTURES], host=host),
+               env.bundle([result(f, "execute", valid=f != "b1") for f in FIXTURES], host=host)]
+        self.assertEqual(gate(env.run([bad]), "native-contention")["result"], "incomplete")
 
     def test_the_real_corpus_is_complete(self) -> None:
         """CV-427: no fixture of the frozen corpus is pending, so a gate is incomplete only
         through a missing, invalid or one-arm result, and every gate has runnable fixtures."""
         man = json.loads(E.MANIFEST.read_bytes())
-        for gid in [*GATES, "merge", "native-terminal-report", "html-report"]:
-            runnable, pending = E._applicable(man, gid)
+        gates = {g["id"]: g for g in json.loads(E.BUDGETS.read_bytes())["gates"]}
+        for gid in [*GATES, "merge", "native-terminal-report", "html-report", "native-contention"]:
+            runnable, pending = E._applicable(man, gates[gid])
             with self.subTest(gid):
                 self.assertEqual(pending, [])
                 self.assertTrue(runnable)
-        self.assertIn("contention-shared-8t", E._applicable(man, "execution-wall-time")[0])
+        # DEC-096: the contention variants leave the execution aggregate for their own gate.
+        self.assertNotIn("contention-shared-8t", E._applicable(man, gates["execution-wall-time"])[0])
+        self.assertEqual(len(E._applicable(man, gates["native-contention"])[0]), 8)
 
 
 class CommandTest(unittest.TestCase):

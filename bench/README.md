@@ -40,8 +40,10 @@
 ## Budgets and the evaluator (CV-410)
 
 - `budgets.json`: the SPEC 24 table frozen as gates: compile and execution
-  p95 overhead (1.20), artifact size (geometric mean 1.30, every fixture
-  1.75), counter memory (16 B per planned point + 8 MiB), merge and report
+  p95 overhead (1.20; execution excludes the native-contention category,
+  DEC-096), native contention (every variant reported, no ceiling),
+  artifact size (geometric mean 1.30, every fixture 1.75), counter
+  memory (16 B per planned point + 8 MiB), merge and report
   absolutes, determinism; and the campaigns each stage needs (three
   `managed-ci-recorded`, one `reference-dedicated`).
 - `evaluate.py --campaign a.json,b.json [--campaign ...] [--exception rec.json] [--template out.json]`:
@@ -51,7 +53,7 @@
   roots), the corpus value, ceiling failures. A gate passes only in every
   campaign (no compensation) and is `incomplete` while any applicable
   fixture of the frozen corpus is pending, missing, invalid or one-arm.
-  For the timing gates a native-contention fixture is invalid on a host
+  For the timing and contention gates a native-contention fixture is invalid on a host
   with fewer than eight logical CPUs or an unknown count (SPEC 24.3), with
   the reason under `invalid_reasons`; it still runs, its raw results are
   kept, and its counter-memory result still counts.
