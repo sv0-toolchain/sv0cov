@@ -1,0 +1,54 @@
+{
+  "bundles": [
+    "0a51581f2ee54da086127ab3aae9b9a2d219e36cd892b605491e632d53a4305d",
+    "4552e56c215a241016e314fadd99ad426cb69e23e3bec05ed1be6b163a3b58ae",
+    "4d4a18680a4cf6d517798748b3299608dd8c724e722d3142f33d2033d6877b2e",
+    "6292499557a89404cebed41e12a52e33ed5086169b0a5b1007de332887be5367",
+    "74ecf35a5f833c9088711abe611430fd0c62efbf0fcdf8f1e22777663a3ed981",
+    "96bb5bbb8caf11248520221f06380c2dd59c1abaf4d64a05d7062a38e764a2a1",
+    "9bf89ff7f846b4c9ab5323373f540e7af8deaefde90e1c3d772aef705c96b50e",
+    "b6274ee566230c034933b410d42aa491cc670a41f90c3c140cb4ea6a407ed443",
+    "bab89052ed8e450bd939d85d55d598c225c9ac31c5aa060e79415cfe1079220e",
+    "c5f006c965f5c8fb5c8a41aeb9f2e23347497ebac529e4fb9fcb99255cb85d1a",
+    "d01d36e89e76699ee814bb4311981e408c5d56ff657427d4d5c7cdc9c578e28f",
+    "e50e30fc2ff87f6dde191ee7b122cc3405ca11de68d1f566b931d16e635a9137",
+    "ec06df82d6f7bb64901862c6c362842d20e847d5e9353b751e61ae22736868a9",
+    "f6591c2ae906f8176417887959ced25ea03ef03e8c905b8c2b3b7ae496557f17",
+    "f997edd55a6e6760beef3b83b9993248157a305d6729ae742706f0c6accd34dd"
+  ],
+  "gates": [
+    "execution-wall-time"
+  ],
+  "host_class": "macos-x86_64",
+  "measured_variance": {
+    "execution-wall-time": {
+      "campaign_values_ppm": [
+        1128516,
+        1174716,
+        1105222
+      ],
+      "spread_ppm": 69494
+    }
+  },
+  "missing_descriptor_fields": [
+    "power_mode",
+    "storage_class",
+    "throttling_check"
+  ],
+  "observed_hardware": {
+    "architecture": "x86_64",
+    "cpu_model": "Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz",
+    "installed_memory_bytes": 15032385536,
+    "logical_cpus": 4,
+    "virtualization": "virtual machine"
+  },
+  "owner": "Sasank \"squatch$\" Vishnubhatla",
+  "provider": "github-actions",
+  "recorded_on": "2026-12-30",
+  "risk_accepted": "No dedicated macos-x86_64 reference host exists, so the execution-wall-time gate (SPEC 24, budget 1.20x) is evidenced by three managed-ci-recorded campaigns, 13 (run 46215482271), 14 (run 46223756818), 15 (run 46231166289), at toolchain 5cb5872 on github-actions 'macos-15-intel' runners: Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz, 4 logical CPUs, virtual machine. Measured ratios 1.129x / 1.175x / 1.105x (spread 69494 ppm), at least 0.025 under budget in every campaign. Campaign 16 (run 46455405015), same toolchain and hardware series but not pooled here, measured 1.304x and would fail the budget: two toolchain-real fixtures measured 5.36x and 4.88x there, against 1.12-1.20x in campaigns 13-15. Their medians were ordinary (1.13x and 1.14x); the p95 came from 6 of 60 coverage-on runs that took about 50 ms instead of 10 ms, while none of the 60 coverage-off runs did. The pooled campaigns show the same pattern: 9 coverage-on runs of modules-many-files in campaign 14 took over three times that fixture's median, and no coverage-off run on this class did. A diagnostic probe on the same runner label (run 52862351778, 11,140 interleaved runs per arm) traced the excess stalls to close() of the newly written profile file, which took about 40 ms in 0.7% of traced coverage-on runs. A plain C program that writes a small file with the same calls and contains no sv0cov code stalled in close() in 1.1% of runs, so the stall is host behaviour that writing a profile exposes, not counter or runtime logic; why the host stalls was not established. Users on such hosts will see it, and a future campaign on this class can fail the gate when the stalls cluster in a fixture. The native-contention category is excluded from this gate by DEC-096, so this record says nothing about multithreaded counter contention. Accepted risk: outside vm-dispatch the coverage-off fixtures have median run times of only 5.1-9.4 ms, so their p95 ratios are sensitive to noise; shared virtual runners may carry noisy-neighbour load; and power_mode, storage_class, throttling_check are not observable, so the measured margin may not hold on a dedicated host or another runner series. The budget and no-pooling rules are unchanged; this record covers only these bundles and is replaced through the overlap procedure when a dedicated host for macos-x86_64 is available.",
+  "runner_image": "macos15 20260824.0482.1",
+  "runner_label": "macos-15-intel",
+  "schema": "sv0cov.perf-exception",
+  "series": "github-actions|macos-15-intel|macos|x86_64|Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz",
+  "version": "1.0"
+}
