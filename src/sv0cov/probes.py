@@ -87,7 +87,7 @@ MODULES = (
 REGISTRY = "registries/diagnostics-v1.json"
 #: The packaged C runtime sources and their exact bytes.
 RUNTIME_SHA256 = {
-    "runtime/c/sv0cov_rt.c": "ffac0e0f3c9469b2ab81191017c5356ed3ac34e36cdcdd6b366dd7ae286e1895",
+    "runtime/c/sv0cov_rt.c": "79db4df44ffe5c0643df31a435a38caf7d15b058816071d4f1749daed0fe0ad0",
     "runtime/c/sv0cov_rt.h": "1fca4a5c7ef2072f27d16ca81e5e6c69c8896fdafe5a4871663ad2c7e4eae509",
 }
 #: The doctor's smoke fixture and its hand-checked oracle (CV-242; SPEC 20.7).

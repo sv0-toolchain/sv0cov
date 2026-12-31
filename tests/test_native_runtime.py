@@ -68,6 +68,9 @@ from test_indexed_reader import fixture_inputs  # noqa: E402
 
 GOLDEN_DIR = ROOT / "tests" / "fixtures" / "rawprofile"
 
+# How the toolchain compiles the runtime (scripts/native_exe_coverage.py RUNTIME_PARTS).
+SHIPPED_PARTS = (("-DSV0COV_RT_PART_HOT", "-O2"), ("-DSV0COV_RT_PART_COLD", "-Os"))
+
 MAP_ID = bytes.fromhex("4f5da9345b6f601cba7b19e442e4b26352c18a1fb2044e8141685a2915b81b6c")
 RUN_ID = "0123456789abcdef0123456789abcdef"
 MAX = 2**64 - 1
@@ -99,7 +102,7 @@ class NativeRuntimeTest(unittest.TestCase):
         if cls.split:
             # CV-428 (D-25): the toolchain builds the runtime as two objects.
             parts = []
-            for macro, level in (("-DSV0COV_RT_PART_HOT", "-O2"), ("-DSV0COV_RT_PART_COLD", "-O0")):
+            for macro, level in SHIPPED_PARTS:
                 obj = t / f"rt{macro}.o"
                 subprocess.run([*strict, level, macro, "-DSV0COV_RT_TESTING", "-c", str(RT / "sv0cov_rt.c"),
                                 "-o", str(obj)], check=True)
@@ -730,8 +733,8 @@ class NativeRuntimeTest(unittest.TestCase):
 
 
 class SplitNativeRuntimeTest(NativeRuntimeTest):
-    """Every runtime case again, on the hot (-O2) and cold (-O0) objects the
-    toolchain links (CV-428, D-25)."""
+    """Every runtime case again, on the hot (-O2) and cold (-Os) objects the
+    toolchain links (CV-428, D-25, D-28)."""
     split = True
 
 
@@ -1190,6 +1193,34 @@ class PublicationBoundaryTest(unittest.TestCase):
                 # The killed process contributes no count: only the complete run's remain.
                 self.assertEqual(sum(p["count"]["value"] for p in ev["semantic"]["points"]),
                                  whole * (len(runs) - 1))
+
+
+class RuntimeSizeTests(unittest.TestCase):
+    """CV-428 (COV-PERF-028): the runtime is a fixed cost on every
+    instrumented program, so it dominates the growth of small ones."""
+
+    def test_a_small_program_grows_by_a_bounded_number_of_bytes(self) -> None:
+        if cc() is None:
+            self.skipTest("no C compiler on this host")
+        # macOS arm64 maps 16 KiB pages: under one page means the runtime adds
+        # neither an initialized-data page nor a second code page.
+        apple_arm64 = sys.platform == "darwin" and os.uname().machine == "arm64"
+        ceiling = (16 if apple_arm64 else 24) * 1024
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            # Like every sv0 program, the baseline calls libc (macOS adds a page for that).
+            (t / "off.c").write_text('#include <stdio.h>\nint main(void) { return puts("x") < 0; }\n')
+            (t / "on.c").write_text(
+                '#include "sv0cov_rt.h"\n#include <stdio.h>\n'
+                'int main(void) { __sv0cov_start(0, 0); __sv0cov_hit(0, 0); return puts("x") < 0; }\n')
+            objs = []
+            for macro, level in SHIPPED_PARTS:
+                objs.append(str(t / f"rt{macro}.o"))
+                subprocess.run([cc(), "-std=c11", level, macro, "-c", str(RT / "sv0cov_rt.c"), "-o", objs[-1]], check=True)
+            for name, extra in (("off", []), ("on", objs)):
+                subprocess.run([cc(), f"-I{RT}", "-pthread", "-o", str(t / name), str(t / f"{name}.c"), *extra], check=True)
+            growth = (t / "on").stat().st_size - (t / "off").stat().st_size
+        self.assertLess(growth, ceiling)
 
 
 if __name__ == "__main__":
