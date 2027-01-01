@@ -42,7 +42,8 @@
 - `budgets.json`: the SPEC 24 table frozen as gates: compile and execution
   p95 overhead (1.20; execution excludes the native-contention category,
   DEC-096), native contention (every variant reported, no ceiling),
-  artifact size (geometric mean 1.30, every fixture 1.75), counter
+  artifact size (every fixture at most 32 KiB + 32 B per planned point
+  larger with coverage on, DEC-097; ratios reported, not gating), counter
   memory (16 B per planned point + 8 MiB), merge and report
   absolutes, determinism; and the campaigns each stage needs (three
   `managed-ci-recorded`, one `reference-dedicated`).

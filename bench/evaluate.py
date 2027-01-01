@@ -12,8 +12,10 @@ of ``bench/budgets.json`` is evaluated in every campaign:
 - **overhead** (compile, execution): per fixture ``p95(on) / p95(off)``;
   within a category the geometric mean of its fixtures, across categories
   the geometric mean with equal weight (COV-PERF-008), against the limit;
-- **size**: the same equal-weight geometric mean of artifact-size ratios
-  against its limit, and every fixture against the per-fixture ceiling;
+- **size** (DEC-097): per fixture, the coverage-on executable at most 32
+  bytes per planned point plus the fixed allowance larger than the
+  coverage-off one; the ratios and their equal-weight geometric mean are
+  reported but do not gate;
 - **memory**: per fixture, ``p95 RSS(on) - p95 RSS(off)`` at most 16 bytes
   per planned point plus the fixed allowance;
 - **absolute** (merge, reports): the fixture's p95 wall time and RSS;
@@ -176,12 +178,14 @@ def evaluate_campaign(gate: dict, campaign: list[dict], manifest: dict) -> dict:
         ok = True
     elif kind == "size":
         values = {fid: r["facts"]["artifact_bytes"]["on"] * PPM // r["facts"]["artifact_bytes"]["off"] for fid, r in fixtures.items()}
-        over = sorted(fid for fid, v in values.items() if v > gate["max_fixture_ppm"])
-        out["fixtures"] = {fid: {"ppm": v, "ceiling_failed": fid in over} for fid, v in values.items()}
+        for fid, r in fixtures.items():
+            extra = r["facts"]["artifact_bytes"]["on"] - r["facts"]["artifact_bytes"]["off"]
+            allowed = gate["bytes_per_point"] * r["facts"]["planned_points"] + gate["fixed_bytes"]
+            out["fixtures"][fid] = {"allowed_bytes": allowed, "extra_bytes": extra, "ppm": values[fid], "ceiling_failed": extra > allowed}
         if values:
-            out["value_ppm"], out["categories"] = _equal_weight(values, category_of)
-            ok = out["value_ppm"] <= gate["max_geomean_ppm"] and not over
-            out["ceiling_failures"] = over
+            out["value_ppm"], out["categories"] = _equal_weight(values, category_of)  # reported, not gating
+            out["ceiling_failures"] = sorted(fid for fid, f in out["fixtures"].items() if f["ceiling_failed"])
+            ok = not out["ceiling_failures"]
     elif kind == "memory":
         ok = True
         for fid, r in fixtures.items():

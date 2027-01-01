@@ -182,11 +182,28 @@ class GateTest(unittest.TestCase):
         self.assertEqual(c["value_ppm"], 1_195_826)
         self.assertEqual(set(c["fixtures"]), set(FIXTURES))  # every fixture visible
 
-    def test_a_fixture_ceiling_fails_whatever_the_aggregate(self) -> None:
-        g = gate(self.env.run([self.env.campaign(**{"a1/execute": {"size": (100, 180)}})]), "generated-artifact-size")
-        c = g["campaigns"][0]
-        self.assertLessEqual(c["value_ppm"], 1_300_000)  # the aggregate alone would pass
-        self.assertEqual((g["result"], c["ceiling_failures"], c["fixtures"]["a1"]["ceiling_failed"]), ("fail", ["a1"], True))
+    def test_artifact_size_is_an_allowance_per_fixture(self) -> None:
+        """DEC-097, AC-084: 32 KiB plus 32 bytes per planned point; for 10 points 33,088 bytes.
+        At the allowance passes whatever the ratio; one byte over on one fixture fails the gate."""
+        for added, want, over in ((33_088, "pass", []), (33_089, "fail", ["a1"])):
+            with self.subTest(added=added):
+                g = gate(self.env.run([self.env.campaign(**{"a1/execute": {"size": (100, 100 + added)}})]), "generated-artifact-size")
+                c = g["campaigns"][0]
+                self.assertEqual((g["result"], c["ceiling_failures"]), (want, over))
+                self.assertEqual((c["fixtures"]["a1"]["extra_bytes"], c["fixtures"]["a1"]["allowed_bytes"]), (added, 33_088))
+                self.assertEqual(c["fixtures"]["a2"]["ppm"], 1_200_000)  # ratios stay reported
+
+    def test_the_artifact_size_allowance_grows_with_planned_points(self) -> None:
+        over = {"a1/execute": {"size": (100, 100 + 33_089), "points": 11}}
+        self.assertEqual(gate(self.env.run([self.env.campaign(**over)]), "generated-artifact-size")["result"], "pass")
+
+    def test_artifact_size_without_both_arms_of_every_fixture_is_incomplete(self) -> None:
+        one_arm = self.env.campaign(**{"a1/execute": {"arms": ("off",)}})
+        missing = [self.env.bundle([result(f, "compile") for f in FIXTURES]),
+                   self.env.bundle([result(f, "execute") for f in FIXTURES if f != "a2"])]
+        for what, c in (("one arm", one_arm), ("missing", missing)):
+            with self.subTest(what):
+                self.assertEqual(gate(self.env.run([c]), "generated-artifact-size")["result"], "incomplete")
 
     def test_memory_per_planned_point(self) -> None:
         allowed = 16 * 10 + 8 * 1024 * 1024
