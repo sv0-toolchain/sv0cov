@@ -1,0 +1,92 @@
+{
+  "bundles": [
+    "2095e5951101558be7af33e2a79c73ee75391312bad4dc50daec283ee9d0d3cb",
+    "82eb37a8ebe76a1695c7b1760b4c70c344a34283cbcd4264a3366a4d74897966",
+    "8bc751991c604355324e760e5bc303a354e25ee1ff1eb8eb56e1702ae2e7b5c4",
+    "8fb2888e9bedf3e762e95804bf34547205d67f638f3e906e66bdda83f1305987",
+    "a0d4b26517073b50569507c840a7b1d330db1bbac18ed761160fbe32de569edf",
+    "ad9c1e83b2b481f7ebc73e9f80dc7a945104f3af906e834f7472c35d49029c1f",
+    "b7e3c3cfad38c2323389ca01628a078f35188d815c4c927ec62ad55def7af3f9",
+    "c3b83fd0ae298b31dd22371b0613aef1d9f805349697e1697532758a940ac4df",
+    "d71a9a9a2b5ecc92acfabf7fd4dc2b8b1e370634b3799b00584f46dbc8f3cf9f",
+    "d8702fafcf665d35f06a243cf160d7353a4008d099d3c9d43645bb7f42868446",
+    "daed899ad688dfa48e3df6f2fb9009d3cbf4897e37922579515dc08ebd690384",
+    "dc559d41f6899a993341b5a76e4450e45513eec935ad8ca4635da37f1f092a6b",
+    "dda75d01e30053ab0a983f74c8d8fe6157a861946cd715e5558ef37e1e74f07d",
+    "ec069b49e894b42c9aa7a9923443960ef507861e1640777de4ac36d92de368e4",
+    "f9231226c572b37aef8fdfe44554bb32b1670601d91cc0cfbdafb27ee00670e6"
+  ],
+  "gates": [
+    "instrumented-compile-wall-time",
+    "execution-wall-time",
+    "generated-artifact-size",
+    "runtime-counter-memory",
+    "merge",
+    "native-terminal-report",
+    "html-report"
+  ],
+  "host_class": "macos-arm64",
+  "measured_variance": {
+    "execution-wall-time": {
+      "campaign_values_ppm": [
+        1077955,
+        1097451,
+        1142385
+      ],
+      "spread_ppm": 64430
+    },
+    "generated-artifact-size": {
+      "campaign_values_ppm": [
+        1303320,
+        1303320,
+        1303320
+      ],
+      "spread_ppm": 0
+    },
+    "html-report": {
+      "campaign_values_ppm": [],
+      "spread_ppm": 0
+    },
+    "instrumented-compile-wall-time": {
+      "campaign_values_ppm": [
+        1078564,
+        1082197,
+        1091541
+      ],
+      "spread_ppm": 12977
+    },
+    "merge": {
+      "campaign_values_ppm": [],
+      "spread_ppm": 0
+    },
+    "native-terminal-report": {
+      "campaign_values_ppm": [],
+      "spread_ppm": 0
+    },
+    "runtime-counter-memory": {
+      "campaign_values_ppm": [],
+      "spread_ppm": 0
+    }
+  },
+  "missing_descriptor_fields": [
+    "power_mode",
+    "storage_class",
+    "throttling_check"
+  ],
+  "observed_hardware": {
+    "architecture": "arm64",
+    "cpu_model": "Apple M1 (Virtual)",
+    "installed_memory_bytes": 7516192768,
+    "logical_cpus": 3,
+    "virtualization": "virtual machine"
+  },
+  "owner": "Sasank \"squatch$\" Vishnubhatla",
+  "provider": "github-actions",
+  "recorded_on": "2027-01-01",
+  "risk_accepted": "No dedicated macos-arm64 reference host exists, so 7 SPEC 24 gates are evidenced by three managed-ci-recorded campaigns, 17 (run 52998461170), 18 (run 52998465624), 19 (run 52998469937), at toolchain f753e38 on github-actions 'macos-15' runners: Apple M1 (Virtual), 3 logical CPUs, virtual machine. Compile p95 ratios 1.079x / 1.082x / 1.092x (spread 12977 ppm, at least 0.108 under the 1.20x budget). Execution p95 ratios 1.078x / 1.097x / 1.142x (spread 64430 ppm, at least 0.057 under the 1.20x budget). These are equal-category averages: single fixtures reach 1.60x for compile and 1.68x for execution. Artifact size (DEC-097): no fixture over its allowance, identical in every campaign, highest use 63% (modules-shared-deps, 21136 of 33600 bytes). Highest p95 time and memory: merge 5.88 s and 354 MiB (budget 10 s, 1024 MiB), native-terminal-report 3.66 s and 263 MiB (5 s, 768 MiB), html-report 12.88 s and 688 MiB (20 s, 1024 MiB). Counter memory: at most 212992 extra bytes against an allowance of at least 8388608. native-contention (needs eight logical CPUs) and map-determinism (not a timing) are not covered either. Accepted risk: outside vm-dispatch the coverage-off fixtures have median run times of only 2.0-3.9 ms, so their p95 ratios are sensitive to noise; shared virtual runners may carry noisy-neighbour load; and power_mode, storage_class, throttling_check are not observable, so the measured margins may not hold on a dedicated host or another runner series. The budgets, ceilings and no-pooling rules are unchanged; this record covers only these bundles and is replaced through the overlap procedure when a dedicated host for macos-arm64 is available.",
+  "runner_image": "macos15 20261215.0602.1",
+  "runner_label": "macos-15",
+  "schema": "sv0cov.perf-exception",
+  "series": "github-actions|macos-15|macos|arm64|Apple M1 (Virtual)",
+  "version": "1.0"
+}

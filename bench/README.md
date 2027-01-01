@@ -68,7 +68,9 @@
   filled in, and a person adds the accepted risk, the owner and the date.
   A record that disagrees with the campaigns, or is not accepted by a
   person, covers nothing.
-- Records live in `exceptions/<host-class>-<gate>.json`, and the bundles
+- Records live in `exceptions/<host-class>-<gate>.json`, or
+  `exceptions/<host-class>-campaigns-<first>-<last>.json` when one record
+  covers several gates (the evaluator takes one record per run), and the bundles
   each one binds live beside them in
   `exceptions/bundles/<host-class>/campaign-<n>-run-<id>/`, because the
   workflow's artifacts expire after 90 days. A record with an empty
