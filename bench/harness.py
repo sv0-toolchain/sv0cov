@@ -21,6 +21,12 @@ fixture is::
 The plan is produced by ``bench/corpus.py plan``; the harness never invents
 commands.
 
+On Linux a program's ``ru_maxrss`` includes the peak of the process that
+spawned it, so a small program reads as large as this harness. Where that is
+possible, the slot's memory comes from a repeat run under the tiny
+``bench/peak_rss.c``, after every timed run of the fixture; wall times are
+never taken from a repeat.
+
     python3 bench/harness.py run --plan plan.json --stage managed-ci-provisional --out results.json
     python3 bench/harness.py host --stage managed-ci-provisional
 """
@@ -28,11 +34,14 @@ commands.
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import os
 import platform
 import re
+import resource
+import signal
 import subprocess
 import sys
 import tempfile
@@ -310,7 +319,8 @@ def arm_env(env: dict | None) -> dict:
 
 
 def run_once(argv: list[str], cwd: str, expect: dict, timeout: int, env: dict | None = None) -> dict:
-    """One measured process: wall time and its own max RSS (wait4), then validation.
+    """One measured process: wall time and its max RSS (wait4; on Linux never below this
+    harness's own peak, see ``own_memory``), then validation.
     ``env`` is added to the inherited environment as ``arm_env`` builds it."""
     with tempfile.TemporaryFile() as out:
         fired = threading.Event()
@@ -338,11 +348,62 @@ def run_once(argv: list[str], cwd: str, expect: dict, timeout: int, env: dict | 
         out.seek(0)
         data = out.read()
     result = {"exit_code": proc.returncode, "rss_bytes": _maxrss_bytes(rusage.ru_maxrss), "wall_ns": elapsed}
-    if proc.returncode != expect["exit_code"]:
-        result["invalid"] = "nonzero-or-unexpected-exit"
-    elif expect.get("stdout_sha256") is not None and hashlib.sha256(data).hexdigest() != expect["stdout_sha256"]:
-        result["invalid"] = "output-validation-failure"
+    reason = _invalid_reason(proc.returncode, data, expect)
+    if reason:
+        result["invalid"] = reason
     return result
+
+
+def _invalid_reason(exit_code: int, stdout: bytes, expect: dict) -> str | None:
+    if exit_code != expect["exit_code"]:
+        return "nonzero-or-unexpected-exit"
+    if expect.get("stdout_sha256") is not None and hashlib.sha256(stdout).hexdigest() != expect["stdout_sha256"]:
+        return "output-validation-failure"
+    return None
+
+
+@functools.cache
+def _peak_rss_tool() -> tuple[tempfile.TemporaryDirectory, str]:
+    """``bench/peak_rss.c`` built once per harness process, in a directory removed at exit."""
+    td = tempfile.TemporaryDirectory(prefix="sv0cov-peak-rss-")
+    exe = os.path.join(td.name, "peak_rss")
+    try:
+        subprocess.run([os.environ.get("CC") or "cc", "-O2", "-o", exe, str(ROOT / "bench" / "peak_rss.c")], check=True, capture_output=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise HarnessError("measuring a small program's memory on Linux needs a C compiler for bench/peak_rss.c") from exc
+    return td, exe
+
+
+def own_memory(run: dict, argv: list[str], cwd: str, expect: dict, timeout: int, env: dict | None = None) -> None:
+    """Replaces a Linux run's ``rss_bytes`` with the program's own when it may be this harness's:
+    a repeat run under ``peak_rss``. A reading above twice the harness's peak (the kernel's
+    counters are approximate) is the program's already. A failing repeat invalidates the run."""
+    if sys.platform != "linux" or run["rss_bytes"] > 2 * _maxrss_bytes(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss):
+        return
+    tool, exe = _peak_rss_tool()
+    report = Path(tool.name, "report")
+    report.unlink(missing_ok=True)
+    with tempfile.TemporaryFile() as out:
+        proc = subprocess.Popen([exe, str(report), *argv], cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.DEVNULL,
+                                env=arm_env(env), start_new_session=True)
+        try:
+            proc.wait(timeout)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)  # the tool and the program it runs
+            proc.wait()
+            run["invalid"] = "timeout"
+            return
+        if proc.returncode != 0:
+            run["invalid"] = "spawn-failure"
+            return
+        out.seek(0)
+        data = out.read()
+    exit_code, maxrss = map(int, report.read_text().split())
+    reason = _invalid_reason(exit_code, data, expect)
+    if reason:
+        run["invalid"] = reason
+    else:
+        run["rss_bytes"] = _maxrss_bytes(maxrss)
 
 
 def run_fixture(fixture: dict, protocol: dict) -> dict:
@@ -363,10 +424,16 @@ def run_fixture(fixture: dict, protocol: dict) -> dict:
             attempts.append({"order": slot_order(slot, arms), "runs": runs})
             if not any("invalid" in r for r in runs.values()):
                 break
-        valid = not any("invalid" in r for r in attempts[-1]["runs"].values())
-        if not valid and slot >= warmup:
+        slots.append({"attempts": attempts, "slot": slot, "warmup": slot < warmup})
+    for s in slots:  # after every timed run, so no repeat run sits between two timed ones
+        runs = s["attempts"][-1]["runs"]
+        if not any("invalid" in r for r in runs.values()):
+            for arm, run in runs.items():
+                spec = fixture["arms"][arm]
+                own_memory(run, spec["argv"], fixture["cwd"], spec["expect"], timeout, spec.get("env"))
+        s["valid"] = not any("invalid" in r for r in runs.values())
+        if not s["valid"] and not s["warmup"]:
             invalid_slots += 1
-        slots.append({"attempts": attempts, "slot": slot, "valid": valid, "warmup": slot < warmup})
     budget = protocol["retry"]["max_invalid_slots_basis_points"]
     fixture_valid = invalid_slots * 10000 <= measured * budget
     stats = {arm: statistics([s["attempts"][-1]["runs"][arm] for s in slots if s["valid"] and not s["warmup"]]) for arm in arms}

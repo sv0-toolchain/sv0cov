@@ -21,6 +21,14 @@
   CV-410), `reference-dedicated` (R1 conformance), `local-development`.
   Only `reference-dedicated` bundles claim conformance themselves; each
   stage has its own fixed label.
+- Memory on Linux: the kernel carries the spawning process's peak into a
+  program's `ru_maxrss`, so a small program would read as large as the Python
+  harness. Any reading up to twice the harness's own peak is replaced by one
+  from a repeat run under the tiny `peak_rss.c` (built with `cc` on first
+  use), after all of the fixture's timed runs; a repeat that fails
+  invalidates its slot. Wall times and `protocol.json` are unchanged. Linux
+  bundles from before this (campaigns up to 19) are no evidence for
+  runtime-counter-memory.
 - Arms: `corpus.py plan` pairs the native build without and with
   `--coverage=instrument` (compile dimension) and the two executables
   (execute dimension; the instrumented one writes its profiles to a

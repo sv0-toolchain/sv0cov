@@ -124,6 +124,25 @@ class ExecutionTest(unittest.TestCase):
         r = H.run_fixture(fixture([PY, "-c", "import time; time.sleep(30)"], stdout=None), p)
         self.assertEqual(r["slots"][0]["attempts"][0]["runs"]["off"], {"invalid": "timeout"})
 
+    def test_memory_is_the_programs_own_not_the_harness_s(self) -> None:
+        # Linux carries the spawning process's peak RSS across exec, so a small program would read as large as the harness.
+        ballast = bytearray(b"x") * (100 << 20)
+        small, allocating = ["/bin/sh", "-c", "echo ok"], [PY, "-c", "b = bytearray(b'x') * (30 << 20); print('ok')"]
+        r = H.run_fixture(fixture(small, allocating), small_protocol())
+        del ballast
+        self.assertTrue(r["valid"])
+        self.assertLess(r["statistics"]["off"]["rss_bytes"]["max"], 10 << 20)
+        self.assertGreater(r["statistics"]["on"]["rss_bytes"]["min"], 30 << 20)
+        self.assertLess(r["statistics"]["on"]["rss_bytes"]["max"], 80 << 20)
+
+    @unittest.skipUnless(sys.platform == "linux", "only Linux measures memory in a second run")
+    def test_a_failing_memory_run_invalidates_the_fixture(self) -> None:
+        with tempfile.TemporaryDirectory() as td:  # the five timed runs succeed, every later run exits 3
+            script = f'echo >> {td}/n; [ "$(wc -l < {td}/n)" -le 5 ] && echo ok || exit 3'
+            r = H.run_fixture(fixture(["/bin/sh", "-c", script]), small_protocol())
+        self.assertEqual((r["valid"], r["invalid_slots"]), (False, 4))
+        self.assertEqual(r["slots"][1]["attempts"][-1]["runs"]["off"]["invalid"], "nonzero-or-unexpected-exit")
+
     def test_spawn_failure(self) -> None:
         r = H.run_once(["/nonexistent/binary"], str(ROOT), {"exit_code": 0, "stdout_sha256": None}, 5)
         self.assertEqual(r["invalid"], "spawn-failure")
